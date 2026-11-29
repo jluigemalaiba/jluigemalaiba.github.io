@@ -1,74 +1,13 @@
-const sectionFiles = [
-  "home.html",
-  "about.html",
-  "skills.html",
-  "education.html",
-  "webdev.html",
-  "works.html",
-  "contact.html",
-];
-
-async function loadPortfolioSections() {
-  const sectionRoot = document.querySelector("#page-sections");
-  if (!sectionRoot) return;
-
-  if (sectionRoot.querySelector("section[id]")) {
-    initPortfolio();
-    return;
-  }
-
-  try {
-    const sectionMarkup = await Promise.all(
-      sectionFiles.map(async (file) => {
-        try {
-          const response = await fetch(file);
-          if (!response.ok) {
-            throw new Error(`Unable to load ${file}`);
-          }
-
-          return response.text();
-        } catch (error) {
-          console.error(error);
-          return `
-            <section class="section-panel load-error" id="${file.replace(".html", "")}">
-              <div class="container-fluid content-wrap">
-                <p class="kicker">Missing Section</p>
-                <h2>${file}</h2>
-                <p>Please check that this file is in the same folder as index.html.</p>
-              </div>
-            </section>
-          `;
-        }
-      })
-    );
-
-    sectionRoot.innerHTML = sectionMarkup.join("");
-    initPortfolio();
-  } catch (error) {
-    sectionRoot.innerHTML = `
-      <section class="section-panel load-error">
-        <div class="container-fluid content-wrap">
-          <div class="row">
-            <div class="col-lg-8">
-              <p class="kicker">Portfolio</p>
-              <h1>Unable to load sections</h1>
-              <p>Please preview this project through a local server so the separated HTML files can load correctly.</p>
-            </div>
-          </div>
-        </div>
-      </section>
-    `;
-    console.error(error);
-  }
-}
-
 function initPortfolio() {
   document.body.classList.add("animations-ready");
 
   const nav = document.querySelector(".side-nav");
-  const menuToggle = document.querySelector(".menu-toggle");
   const navClose = document.querySelector(".nav-close");
-  const navLinks = [...document.querySelectorAll(".nav-link")];
+  const menuToggle = document.querySelector(".menu-toggle");
+  const mobileNavigation = document.querySelector("#mobileNavigation");
+  const navLinks = [...document.querySelectorAll(".side-nav .nav-link")];
+  const mobileNavLinks = [...document.querySelectorAll(".mobile-nav .nav-link")];
+  const allNavLinks = [...document.querySelectorAll(".nav-link")];
   const sections = [...document.querySelectorAll("main section[id]")];
   const animatedItems = document.querySelectorAll("[data-animate]");
   const counters = document.querySelectorAll("[data-count]");
@@ -91,6 +30,40 @@ function initPortfolio() {
   let isDeleting = false;
   let lastFocusedProject = null;
 
+  function addProjectQRCodes(cards) {
+    cards.forEach((card) => {
+      const destination = card.dataset.code;
+      const title = card.dataset.title || "project";
+      if (!destination) return;
+
+      const parameters = new URLSearchParams({
+        data: destination,
+        size: "220x220",
+        format: "png",
+        ecc: "M",
+        color: "59c8e8",
+        bgcolor: "071018",
+        qzone: "4",
+      });
+      const qrCode = document.createElement("span");
+      const qrImage = document.createElement("img");
+
+      qrCode.className = "project-qr";
+      qrCode.setAttribute("role", "img");
+      qrCode.setAttribute("aria-label", `QR code for ${title}`);
+      qrImage.src = `https://api.qrserver.com/v1/create-qr-code/?${parameters}`;
+      qrImage.alt = "";
+      qrImage.width = 220;
+      qrImage.height = 220;
+
+      qrCode.append(qrImage);
+      card.classList.add("has-qr");
+      card.append(qrCode);
+    });
+  }
+
+  addProjectQRCodes(projectCards);
+
   function setupSkillStack(stack) {
     const stage = stack?.querySelector(".skill-stack-stage");
     const cards = [...(stage?.querySelectorAll(".core-skill-card") || [])];
@@ -102,14 +75,16 @@ function initPortfolio() {
     let isDragging = false;
 
     const clamp = (value) => Math.max(0, Math.min(1, value));
-    const isMobileLayout = () => window.matchMedia("(max-width: 640px)").matches;
+    const isMobileLayout = () => window.innerWidth <= 640;
 
     const updateStack = () => {
       if (isMobileLayout()) {
         cards.forEach((card) => {
           card.style.width = "";
           card.style.left = "";
+          card.style.position = "";
         });
+        stage.style.minHeight = "";
         return;
       }
 
@@ -128,7 +103,10 @@ function initPortfolio() {
         const expandedLeft = index * expandedGap;
         card.style.width = `${cardWidth}px`;
         card.style.left = `${collapsedLeft + (expandedLeft - collapsedLeft) * progress}px`;
+        card.style.position = "absolute";
       });
+
+      stage.style.minHeight = "300px";
 
       stack.setAttribute("aria-valuenow", String(Math.round(progress * 100)));
       stack.setAttribute("aria-valuetext", `${Math.round(progress * 100)}% expanded`);
@@ -226,7 +204,7 @@ function initPortfolio() {
   setupToolkitSlider(toolkitSlider);
 
   function sizeProjectCards() {
-    const isDesktop = window.matchMedia("(min-width: 992px)").matches;
+    const isDesktop = window.innerWidth >= 992;
 
     projectTracks.forEach((track) => {
       if (!isDesktop) {
@@ -243,23 +221,26 @@ function initPortfolio() {
   projectTracks.forEach((track) => projectTrackObserver.observe(track));
   sizeProjectCards();
 
-  menuToggle?.addEventListener("click", () => {
-    if (window.matchMedia("(max-width: 991.98px)").matches) {
-      document.body.classList.remove("nav-collapsed", "nav-scrolled");
-      navClose?.querySelector("i")?.classList.remove("bi-chevron-right");
-      navClose?.querySelector("i")?.classList.add("bi-chevron-left");
-    }
+  const mobileOffcanvas = mobileNavigation && window.bootstrap
+    ? window.bootstrap.Offcanvas.getOrCreateInstance(mobileNavigation)
+    : null;
 
-    const isOpen = nav.classList.toggle("is-open");
-    menuToggle.setAttribute("aria-expanded", String(isOpen));
+  menuToggle?.addEventListener("click", () => {
+    mobileOffcanvas?.toggle();
+  });
+
+  mobileNavigation?.addEventListener("shown.bs.offcanvas", () => {
+    menuToggle?.setAttribute("aria-expanded", "true");
+  });
+
+  mobileNavigation?.addEventListener("hidden.bs.offcanvas", () => {
+    menuToggle?.setAttribute("aria-expanded", "false");
   });
 
   navClose?.addEventListener("click", () => {
     const isCollapsed = document.body.classList.toggle("nav-collapsed");
     const closeIcon = navClose.querySelector("i");
 
-    nav.classList.remove("is-open");
-    menuToggle?.setAttribute("aria-expanded", "false");
     navClose.setAttribute("aria-label", isCollapsed ? "Expand navigation" : "Collapse navigation");
     closeIcon?.classList.toggle("bi-chevron-right", isCollapsed);
     closeIcon?.classList.toggle("bi-chevron-left", !isCollapsed);
@@ -276,14 +257,28 @@ function initPortfolio() {
         history.replaceState(null, "", link.getAttribute("href"));
       }
 
-      nav.classList.remove("is-open");
-      menuToggle?.setAttribute("aria-expanded", "false");
+    });
+  });
+
+  mobileNavLinks.forEach((link) => {
+    link.addEventListener("click", (event) => {
+      const target = document.querySelector(link.getAttribute("href"));
+      if (!target) return;
+
+      event.preventDefault();
+      window.scrollTo({
+        top: target.getBoundingClientRect().top + window.scrollY,
+        left: 0,
+        behavior: "auto",
+      });
+      history.replaceState(null, "", link.getAttribute("href"));
+      mobileOffcanvas?.hide();
     });
   });
 
   function updateScrolledNav() {
-    if (window.matchMedia("(max-width: 991.98px)").matches) {
-      document.body.classList.remove("nav-scrolled");
+    if (window.innerWidth < 992) {
+      document.body.classList.remove("nav-collapsed", "nav-scrolled");
       return;
     }
 
@@ -292,6 +287,7 @@ function initPortfolio() {
 
   updateScrolledNav();
   window.addEventListener("scroll", updateScrolledNav, { passive: true });
+  window.addEventListener("resize", updateScrolledNav, { passive: true });
 
   const revealObserver = new IntersectionObserver(
     (entries) => {
@@ -312,7 +308,7 @@ function initPortfolio() {
       entries.forEach((entry) => {
         if (!entry.isIntersecting) return;
 
-        navLinks.forEach((link) => {
+        allNavLinks.forEach((link) => {
           link.classList.toggle("active", link.getAttribute("href") === `#${entry.target.id}`);
         });
       });
@@ -404,7 +400,10 @@ function initPortfolio() {
   }
 
   projectCards.forEach((card) => {
-    card.addEventListener("click", () => openProjectModal(card));
+    card.addEventListener("click", (event) => {
+      if (event.target.closest(".project-qr")) return;
+      openProjectModal(card);
+    });
     card.addEventListener("keydown", (event) => {
       if (event.key !== "Enter" && event.key !== " ") return;
       event.preventDefault();
@@ -440,4 +439,4 @@ function initPortfolio() {
   });
 }
 
-loadPortfolioSections();
+initPortfolio();
