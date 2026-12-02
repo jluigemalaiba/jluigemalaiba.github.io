@@ -33,7 +33,6 @@ function initPortfolio() {
   function addProjectQRCodes(cards) {
     let activeQR = null;
     let pinnedQR = false;
-    let aligningQR = false;
 
     function closeQR() {
       if (!activeQR) return;
@@ -51,16 +50,6 @@ function initPortfolio() {
       preview.trigger.setAttribute("aria-expanded", "true");
       preview.popover.setAttribute("aria-hidden", "false");
       preview.popover.classList.add("is-open");
-
-      if (pinned) {
-        aligningQR = true;
-        preview.trigger.closest(".project-card").scrollIntoView({
-          behavior: "instant",
-          block: "nearest",
-          inline: "nearest",
-        });
-        requestAnimationFrame(() => { aligningQR = false; });
-      }
     }
 
     const qrObserver = new ResizeObserver((entries) => {
@@ -168,9 +157,7 @@ function initPortfolio() {
       if (event.key === "Escape" || event.key === "Tab") closeQR();
     });
     window.addEventListener("resize", closeQR, { passive: true });
-    projectTracks.forEach((track) => track.addEventListener("scroll", () => {
-      if (!aligningQR) closeQR();
-    }, { passive: true }));
+    projectTracks.forEach((track) => track.addEventListener("scroll", closeQR, { passive: true }));
   }
 
   addProjectQRCodes(projectCards);

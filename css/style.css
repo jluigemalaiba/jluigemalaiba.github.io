@@ -70,9 +70,10 @@ img {
   width: 46px;
   height: 46px;
   color: var(--white);
-  border: 1px solid var(--line);
+  border: 1px solid rgba(89, 200, 232, 0.48);
   border-radius: 8px;
-  background: var(--panel);
+  background: linear-gradient(145deg, #123b68, #0a2238);
+  box-shadow: 0 10px 26px rgba(20, 101, 180, 0.28);
 }
 
 .menu-toggle i {
@@ -1598,15 +1599,15 @@ h2 span {
   box-shadow: none;
   cursor: pointer;
   scroll-snap-align: start;
-  transition: border-color 180ms ease, transform 180ms ease, background 180ms ease;
+  transition: border-color 180ms ease, background 180ms ease, box-shadow 180ms ease;
 }
 
 .project-card:hover,
 .project-card:focus-visible {
   border-color: rgba(85, 212, 255, 0.5);
   background: var(--card-soft);
+  box-shadow: 0 12px 28px rgba(20, 116, 184, 0.18);
   outline: none;
-  transform: translateY(-4px);
 }
 
 .project-card .project-banner {
@@ -1636,6 +1637,7 @@ h2 span {
 .project-card-placeholder:hover {
   border-color: var(--line);
   background: var(--card);
+  box-shadow: none;
   transform: none;
 }
 
@@ -2147,14 +2149,18 @@ h2 span {
 
 .mobile-nav {
   --bs-offcanvas-width: min(320px, calc(100vw - 52px));
-  background: var(--bg);
-  border-right: 1px solid var(--line);
-  box-shadow: 18px 0 48px rgba(0, 0, 0, 0.3);
+  --bs-offcanvas-color: var(--white);
+  --bs-offcanvas-bg: #0b2945;
+  color: var(--white);
+  background: linear-gradient(165deg, #123e6b 0%, #0a2946 48%, #071b2e 100%);
+  border-right: 1px solid rgba(89, 200, 232, 0.42);
+  box-shadow: 18px 0 48px rgba(4, 28, 52, 0.48);
 }
 
 .mobile-nav .offcanvas-header {
   align-items: flex-start;
   padding: 28px 22px 14px;
+  border-bottom: 1px solid rgba(89, 200, 232, 0.18);
 }
 
 .mobile-nav .nav-menu {
@@ -2179,6 +2185,19 @@ h2 span {
 .mobile-nav .nav-link {
   justify-content: flex-start;
   padding: 0 14px;
+  color: rgba(228, 242, 255, 0.76);
+}
+
+.mobile-nav .nav-link.active,
+.mobile-nav .nav-link:hover,
+.mobile-nav .nav-link:focus-visible {
+  color: var(--white);
+  border-color: rgba(89, 200, 232, 0.28);
+  background: rgba(47, 140, 255, 0.2);
+}
+
+.mobile-nav .nav-link i {
+  color: #72dcff;
 }
 
 .home-hero-card {
