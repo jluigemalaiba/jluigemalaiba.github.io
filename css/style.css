@@ -1588,7 +1588,8 @@ h2 span {
 }
 
 .project-card {
-  --qr-size: clamp(52px, 6vw, 64px);
+  --qr-icon-size: clamp(28px, 3vw, 36px);
+  --qr-popover-size: clamp(132px, 18vw, 172px);
   position: relative;
   overflow: hidden;
   border: 1px solid var(--line);
@@ -1606,6 +1607,10 @@ h2 span {
   background: var(--card-soft);
   outline: none;
   transform: translateY(-4px);
+}
+
+.project-card .project-banner {
+  min-height: calc(var(--qr-icon-size) + var(--qr-popover-size) + 80px);
 }
 
 .project-banner,
@@ -1709,36 +1714,111 @@ h2 span {
 
 .project-qr {
   position: absolute;
-  top: 16px;
-  right: 16px;
-  z-index: 2;
+  top: 14px;
+  right: 14px;
+  z-index: 3;
   display: grid;
   place-items: center;
-  width: var(--qr-size);
-  height: var(--qr-size);
-  padding: 4px;
+  width: var(--qr-icon-size);
+  height: var(--qr-icon-size);
+  padding: 0;
   border: 1px solid rgba(89, 200, 232, 0.58);
-  overflow: hidden;
-  border-radius: 12px;
-  background: transparent;
-  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.3);
+  border-radius: 9px;
+  background: rgba(7, 16, 24, 0.46);
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.28);
+  cursor: pointer;
+  touch-action: manipulation;
   transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
 }
 
-.project-card:hover .project-qr {
+.project-qr::before {
+  position: absolute;
+  inset: calc((var(--qr-icon-size) - 44px) / 2);
+  content: "";
+}
+
+.project-qr i {
+  color: var(--blue-2);
+  font-size: clamp(1rem, 2vw, 1.3rem);
+}
+
+.project-qr:hover,
+.project-qr:focus-visible {
   border-color: var(--blue-2);
   box-shadow: 0 0 22px rgba(89, 200, 232, 0.48), 0 12px 24px rgba(0, 0, 0, 0.28);
   transform: translateY(-2px);
 }
 
-.project-qr img {
+.project-qr-popover {
+  --qr-popover-bg: #0b1820;
+  position: absolute;
+  top: calc(14px + var(--qr-icon-size) + 18px);
+  left: var(--qr-popover-left, 50%);
+  z-index: 4;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  width: min(calc(var(--qr-popover-size) + 20px), calc(100% - 28px));
+  padding: 10px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  box-shadow: 0 0 10px rgba(89, 200, 232, 0.24), 0 8px 16px rgba(0, 0, 0, 0.3);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translate(-50%, -6px) scale(0.9);
+  transform-origin: var(--qr-arrow-center, 50%) top;
+  transition: opacity 180ms ease, transform 180ms ease;
+}
+
+.project-qr-surface {
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+  width: calc(100% + 2px);
+  height: calc(100% + 2px);
+  overflow: visible;
+  fill: var(--qr-popover-bg);
+  stroke: rgba(89, 200, 232, 0.5);
+  stroke-width: 1;
+  stroke-linejoin: round;
+}
+
+.project-qr-popover.is-open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translate(-50%, 0) scale(1);
+  animation: qrPopoverGlow 1.6s ease-in-out infinite;
+}
+
+.project-qr-popover img {
   display: block;
-  width: 100%;
-  height: 100%;
-  border-radius: 8px;
+  width: min(var(--qr-popover-size), 100%);
+  height: auto;
+  aspect-ratio: 1;
+  border-radius: 10px;
   image-rendering: pixelated;
-  mix-blend-mode: screen;
-  opacity: 0.95;
+}
+
+.project-qr-popover span {
+  color: var(--blue-2);
+  font-size: 0.58rem;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+@keyframes qrPopoverGlow {
+  0%,
+  100% {
+    box-shadow: 0 0 8px rgba(89, 200, 232, 0.18), 0 8px 16px rgba(0, 0, 0, 0.3);
+  }
+
+  50% {
+    box-shadow: 0 0 14px rgba(89, 200, 232, 0.4), 0 8px 16px rgba(0, 0, 0, 0.34);
+  }
 }
 
 .project-body h3,
@@ -2158,7 +2238,7 @@ h2 span {
 }
 
 .project-track {
-  grid-auto-columns: minmax(min(260px, 78vw), 1fr);
+  grid-auto-columns: minmax(min(260px, 100%), 1fr);
 }
 
 .contact-card {

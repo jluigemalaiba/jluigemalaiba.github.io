@@ -31,7 +31,68 @@ function initPortfolio() {
   let lastFocusedProject = null;
 
   function addProjectQRCodes(cards) {
-    cards.forEach((card) => {
+    let activeQR = null;
+    let pinnedQR = false;
+    let aligningQR = false;
+
+    function closeQR() {
+      if (!activeQR) return;
+      activeQR.trigger.setAttribute("aria-expanded", "false");
+      activeQR.popover.setAttribute("aria-hidden", "true");
+      activeQR.popover.classList.remove("is-open");
+      activeQR = null;
+      pinnedQR = false;
+    }
+
+    function openQR(preview, pinned = false) {
+      if (activeQR !== preview) closeQR();
+      activeQR = preview;
+      pinnedQR = pinned;
+      preview.trigger.setAttribute("aria-expanded", "true");
+      preview.popover.setAttribute("aria-hidden", "false");
+      preview.popover.classList.add("is-open");
+
+      if (pinned) {
+        aligningQR = true;
+        preview.trigger.closest(".project-card").scrollIntoView({
+          behavior: "instant",
+          block: "nearest",
+          inline: "nearest",
+        });
+        requestAnimationFrame(() => { aligningQR = false; });
+      }
+    }
+
+    const qrObserver = new ResizeObserver((entries) => {
+      entries.forEach(({ target }) => {
+        const card = target.closest(".project-card");
+        const trigger = card.querySelector(".project-qr");
+        const popover = card.querySelector(".project-qr-popover");
+        const width = popover.offsetWidth;
+        const height = popover.offsetHeight;
+        if (!width || !height) return;
+        const iconCenter = trigger.offsetLeft + trigger.offsetWidth / 2;
+        const center = Math.min(
+          card.clientWidth - width / 2 - 8,
+          Math.max(card.clientWidth / 2, iconCenter - width / 2 + 20)
+        );
+        const tip = iconCenter - center + width / 2;
+        const surface = popover.querySelector(".project-qr-surface");
+
+        popover.style.setProperty("--qr-popover-left", `${center}px`);
+        popover.style.setProperty("--qr-arrow-center", `${tip}px`);
+        surface.setAttribute("viewBox", `0 0 ${width} ${height}`);
+        surface.querySelector("path").setAttribute("d", [
+          `M 12 0 H ${tip - 7}`,
+          `L ${tip - 1} -7 Q ${tip} -8 ${tip + 1} -7 L ${tip + 7} 0`,
+          `H ${width - 12} Q ${width} 0 ${width} 12`,
+          `V ${height - 12} Q ${width} ${height} ${width - 12} ${height}`,
+          `H 12 Q 0 ${height} 0 ${height - 12} V 12 Q 0 0 12 0 Z`,
+        ].join(" "));
+      });
+    });
+
+    cards.forEach((card, index) => {
       const destination = card.dataset.code;
       const title = card.dataset.title || "project";
       if (!destination) return;
@@ -45,21 +106,71 @@ function initPortfolio() {
         bgcolor: "071018",
         qzone: "4",
       });
-      const qrCode = document.createElement("span");
+      const qrTrigger = document.createElement("button");
+      const qrPopover = document.createElement("span");
       const qrImage = document.createElement("img");
+      const qrLabel = document.createElement("span");
+      const qrSurface = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      const qrOutline = document.createElementNS("http://www.w3.org/2000/svg", "path");
 
-      qrCode.className = "project-qr";
-      qrCode.setAttribute("role", "img");
-      qrCode.setAttribute("aria-label", `QR code for ${title}`);
+      qrTrigger.className = "project-qr";
+      qrTrigger.type = "button";
+      qrTrigger.setAttribute("aria-expanded", "false");
+      qrTrigger.setAttribute("aria-controls", `project-qr-preview-${index + 1}`);
+      qrTrigger.setAttribute("aria-label", `QR code preview for ${title}`);
+      qrTrigger.innerHTML = '<i class="bi bi-qr-code" aria-hidden="true"></i>';
+      qrPopover.className = "project-qr-popover";
+      qrPopover.id = `project-qr-preview-${index + 1}`;
+      qrPopover.setAttribute("role", "img");
+      qrPopover.setAttribute("aria-hidden", "true");
+      qrPopover.setAttribute("aria-label", `QR code for ${title}`);
       qrImage.src = `https://api.qrserver.com/v1/create-qr-code/?${parameters}`;
       qrImage.alt = "";
       qrImage.width = 220;
       qrImage.height = 220;
+      qrLabel.textContent = "SCAN TO OPEN";
+      qrSurface.classList.add("project-qr-surface");
+      qrSurface.setAttribute("aria-hidden", "true");
+      qrSurface.append(qrOutline);
 
-      qrCode.append(qrImage);
+      qrPopover.append(qrSurface, qrImage, qrLabel);
+      const preview = { trigger: qrTrigger, popover: qrPopover };
+
+      qrTrigger.addEventListener("pointerenter", (event) => {
+        if (event.pointerType === "mouse" && activeQR !== preview) openQR(preview);
+      });
+      qrTrigger.addEventListener("pointerleave", (event) => {
+        if (event.pointerType === "mouse" && activeQR === preview && !pinnedQR) closeQR();
+      });
+      qrTrigger.addEventListener("focus", () => {
+        if (qrTrigger.matches(":focus-visible")) openQR(preview);
+      });
+      qrTrigger.addEventListener("blur", () => {
+        if (activeQR === preview && !pinnedQR) closeQR();
+      });
+      qrTrigger.addEventListener("click", (event) => {
+        event.stopPropagation();
+        if (activeQR === preview && pinnedQR) closeQR();
+        else openQR(preview, true);
+      });
+      qrPopover.addEventListener("click", (event) => event.stopPropagation());
+
       card.classList.add("has-qr");
-      card.append(qrCode);
+      card.append(qrTrigger, qrPopover);
+      qrObserver.observe(card);
+      qrObserver.observe(qrPopover);
     });
+
+    document.addEventListener("pointerdown", (event) => {
+      if (!event.target.closest(".project-qr, .project-qr-popover")) closeQR();
+    }, { passive: true });
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" || event.key === "Tab") closeQR();
+    });
+    window.addEventListener("resize", closeQR, { passive: true });
+    projectTracks.forEach((track) => track.addEventListener("scroll", () => {
+      if (!aligningQR) closeQR();
+    }, { passive: true }));
   }
 
   addProjectQRCodes(projectCards);
@@ -401,10 +512,11 @@ function initPortfolio() {
 
   projectCards.forEach((card) => {
     card.addEventListener("click", (event) => {
-      if (event.target.closest(".project-qr")) return;
+      if (event.target.closest(".project-qr, .project-qr-popover")) return;
       openProjectModal(card);
     });
     card.addEventListener("keydown", (event) => {
+      if (event.target !== card) return;
       if (event.key !== "Enter" && event.key !== " ") return;
       event.preventDefault();
       openProjectModal(card);
